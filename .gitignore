@@ -1,0 +1,20 @@
+# Dependencies & builds
+node_modules/
+dist/
+.vite/
+stats.html
+
+# Local environment & backend secrets
+.env
+.env.local
+.env.*.local
+api/_protected/config.php
+!api/_protected/.htaccess
+!api/config.example.php
+
+# Logs, caches & OS files
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+.phpunit.result.cache
