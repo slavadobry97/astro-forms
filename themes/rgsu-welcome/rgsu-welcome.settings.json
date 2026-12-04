@@ -1,0 +1,83 @@
+{
+  "name": "rgsu-welcome",
+  "like": "neutral",
+  "mode": "both",
+  "settings": [
+    {
+      "thing": "font",
+      "value": "inter",
+      "source": "dial",
+      "on": "body"
+    },
+    {
+      "thing": "font",
+      "value": "manrope",
+      "source": "dial",
+      "on": "heading"
+    },
+    {
+      "thing": "corners",
+      "value": "large",
+      "source": "dial"
+    },
+    {
+      "thing": "accent",
+      "value": "#DF7A5E",
+      "source": "dial"
+    },
+    {
+      "thing": "--color-accent",
+      "value": "#DF7A5E",
+      "source": "token",
+      "mode": "dark"
+    },
+    {
+      "thing": "--color-on-accent",
+      "value": "#141212",
+      "source": "token",
+      "mode": "dark"
+    },
+    {
+      "thing": "--color-background-body",
+      "value": "#121212",
+      "source": "token",
+      "mode": "dark"
+    },
+    {
+      "thing": "--color-background-surface",
+      "value": "#1C1B1C",
+      "source": "token",
+      "mode": "dark"
+    },
+    {
+      "thing": "--color-background-card",
+      "value": "#1C1B1C",
+      "source": "token",
+      "mode": "dark"
+    },
+    {
+      "thing": "--color-background-muted",
+      "value": "#242223",
+      "source": "token",
+      "mode": "dark"
+    },
+    {
+      "thing": "background-color",
+      "value": "#262425",
+      "source": "property",
+      "on": "button",
+      "when": "variant:secondary",
+      "mode": "dark"
+    },
+    {
+      "thing": "color",
+      "value": "#FFFFFF",
+      "source": "property",
+      "on": "button",
+      "when": "variant:secondary",
+      "mode": "dark"
+    }
+  ],
+  "lifted": [],
+  "palette": "af90640ed8fa0a2dfcbd874710ac8a490b2f8368902477d0e8a5d2808756540b"
+}

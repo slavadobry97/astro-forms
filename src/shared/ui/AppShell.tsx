@@ -18,33 +18,56 @@ import {useMaxWidth} from '../hooks/useViewport';
 import {BrandLogoMark} from './BrandLogoMark';
 
 const styles = stylex.create({
-  headerText: {
+  headerBrand: {
     minWidth: 0,
     flex: 1,
   },
   contentInner: {
     minWidth: 0,
+    width: '100%',
   },
 });
 
 interface AppShellProps {
-  title: string;
+  title?: string;
   subtitle?: string;
   headerEnd?: ReactNode;
   contentWidth?: number;
   children: ReactNode;
   showAdminNav?: boolean;
+  hideChromeOnMobile?: boolean;
+  hideFooter?: boolean;
 }
 
 export function AppShell({
   title,
   subtitle,
   headerEnd,
-  contentWidth = 560,
+  contentWidth = 1000,
   children,
   showAdminNav = true,
+  hideChromeOnMobile = false,
+  hideFooter = false,
 }: AppShellProps) {
   const isCompact = useMaxWidth(639);
+  const isMobile = useMaxWidth(899);
+
+  if (hideChromeOnMobile && isMobile) {
+    return (
+      <Layout
+        height="auto"
+        contentWidth={contentWidth}
+        padding={4}
+        content={
+          <LayoutContent isScrollable={false}>
+            <VStack gap={3} xstyle={styles.contentInner}>
+              {children}
+            </VStack>
+          </LayoutContent>
+        }
+      />
+    );
+  }
 
   return (
     <Layout
@@ -54,17 +77,37 @@ export function AppShell({
       defaultHasDividers
       header={
         <LayoutHeader paddingBlockEnd={3}>
-          <HStack gap={isCompact ? 2 : 3} hAlign="between" vAlign="center">
-            <HStack gap={isCompact ? 2 : 3} vAlign="center" width="100%">
-              <Icon
-                icon={BrandLogoMark}
-                size={isCompact ? 'md' : 'lg'}
-                color="accent"
-              />
-              <VStack gap={0.5} xstyle={styles.headerText}>
-                <Text type="supporting" color="secondary" weight="semibold">
-                  {UNIVERSITY_INFO.shortName}
-                </Text>
+          <VStack gap={isCompact ? 2 : 3}>
+            <HStack gap={2} hAlign="between" vAlign="center" wrap="wrap">
+              <Link
+                href="/"
+                onClick={e => {
+                  e.preventDefault();
+                  navigateTo('/');
+                }}>
+                <HStack gap={2} vAlign="center" xstyle={styles.headerBrand}>
+                  <Icon
+                    icon={BrandLogoMark}
+                    size={isCompact ? 'md' : 'lg'}
+                    color="primary"
+                  />
+                  <HStack gap={2} vAlign="center" wrap="wrap">
+                    <Text type="body" color="primary" weight="semibold">
+                      {UNIVERSITY_INFO.shortName}
+                    </Text>
+                    {!isCompact ? (
+                      <Text type="supporting" color="secondary">
+                        pass.rgsu.by
+                      </Text>
+                    ) : null}
+                  </HStack>
+                </HStack>
+              </Link>
+              {headerEnd ?? null}
+            </HStack>
+
+            {title ? (
+              <VStack gap={0.5}>
                 <Heading level={isCompact ? 2 : 1} accessibilityLevel={1}>
                   {title}
                 </Heading>
@@ -74,9 +117,8 @@ export function AppShell({
                   </Text>
                 ) : null}
               </VStack>
-            </HStack>
-            {headerEnd ?? null}
-          </HStack>
+            ) : null}
+          </VStack>
         </LayoutHeader>
       }
       content={
@@ -87,37 +129,39 @@ export function AppShell({
         </LayoutContent>
       }
       footer={
-        <LayoutFooter>
-          <HStack gap={2} hAlign="between" vAlign="center" wrap="wrap">
-            <Text type="supporting" color="secondary">
-              {UNIVERSITY_INFO.shortName} · pass.rgsu.by
-            </Text>
-            {showAdminNav ? (
-              <HStack gap={3} wrap="wrap">
-                <Link
-                  href="/guard"
-                  type="supporting"
-                  color="secondary"
-                  onClick={e => {
-                    e.preventDefault();
-                    navigateTo('/guard');
-                  }}>
-                  Вахта
-                </Link>
-                <Link
-                  href="/admin"
-                  type="supporting"
-                  color="secondary"
-                  onClick={e => {
-                    e.preventDefault();
-                    navigateTo('/admin');
-                  }}>
-                  Администратор
-                </Link>
-              </HStack>
-            ) : null}
-          </HStack>
-        </LayoutFooter>
+        hideFooter ? undefined : (
+          <LayoutFooter>
+            <HStack gap={2} hAlign="between" vAlign="center" wrap="wrap">
+              <Text type="supporting" color="secondary">
+                {UNIVERSITY_INFO.shortName} · pass.rgsu.by
+              </Text>
+              {showAdminNav ? (
+                <HStack gap={3} wrap="wrap">
+                  <Link
+                    href="/verify"
+                    type="supporting"
+                    color="secondary"
+                    onClick={e => {
+                      e.preventDefault();
+                      navigateTo('/verify');
+                    }}>
+                    Вахта
+                  </Link>
+                  <Link
+                    href="/admin"
+                    type="supporting"
+                    color="secondary"
+                    onClick={e => {
+                      e.preventDefault();
+                      navigateTo('/admin');
+                    }}>
+                    Администратор
+                  </Link>
+                </HStack>
+              ) : null}
+            </HStack>
+          </LayoutFooter>
+        )
       }
     />
   );

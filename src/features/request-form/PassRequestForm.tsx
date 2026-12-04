@@ -2,12 +2,16 @@ import {useCallback, useEffect, useRef, useState, type FormEvent} from 'react';
 import * as stylex from '@stylexjs/stylex';
 import {Banner} from '@astryxdesign/core/Banner';
 import {Button} from '@astryxdesign/core/Button';
+import {Card} from '@astryxdesign/core/Card';
 import {CheckboxInput} from '@astryxdesign/core/CheckboxInput';
 import {FormLayout} from '@astryxdesign/core/FormLayout';
+import {Grid} from '@astryxdesign/core/Grid';
+import {Heading} from '@astryxdesign/core/Heading';
 import {HStack} from '@astryxdesign/core/HStack';
+import {Icon} from '@astryxdesign/core/Icon';
 import {Link} from '@astryxdesign/core/Link';
+import {List, ListItem} from '@astryxdesign/core/List';
 import {RadioList, RadioListItem} from '@astryxdesign/core/RadioList';
-import {Section} from '@astryxdesign/core/Section';
 import {
   SegmentedControl,
   SegmentedControlItem,
@@ -17,6 +21,8 @@ import {Text} from '@astryxdesign/core/Text';
 import {TextInput} from '@astryxdesign/core/TextInput';
 import {useToast} from '@astryxdesign/core/Toast';
 import {VStack} from '@astryxdesign/core/VStack';
+import {spacingVars} from '@astryxdesign/core/theme/tokens.stylex';
+import {navigateTo} from '../../app/routes';
 import {
   COURSES,
   PASS_REASONS,
@@ -31,6 +37,7 @@ import {
   solvePowChallenge,
   submitPassRequest,
 } from '../../shared/api/passApi';
+import {useMaxWidth} from '../../shared/hooks/useViewport';
 import {
   clearPendingRequestId,
   getOrCreatePendingRequestId,
@@ -40,6 +47,13 @@ import type {
   IssuedPass,
   PassRequestFormValues,
 } from '../../shared/types/pass';
+import {
+  ClipboardListIcon,
+  ClockIcon,
+  QrCodeIcon,
+  ShieldCheckIcon,
+} from '../../shared/ui/AppIcons';
+import {BrandLogoMark} from '../../shared/ui/BrandLogoMark';
 import {PrivacyConsentDialog} from './PrivacyConsentDialog';
 import {
   collapseSpaces,
@@ -50,9 +64,9 @@ import {
 const styles = stylex.create({
   honeypot: {
     position: 'absolute',
-    left: '-9999px',
-    width: '1px',
-    height: '1px',
+    insetInlineStart: '-999rem',
+    width: 0,
+    height: 0,
     overflow: 'hidden',
     opacity: 0,
     pointerEvents: 'none',
@@ -61,6 +75,19 @@ const styles = stylex.create({
     width: '100%',
     minWidth: 0,
     maxWidth: '100%',
+  },
+  mainColumn: {
+    flex: '1 1 62%',
+    minWidth: 0,
+  },
+  railColumn: {
+    flex: '1 1 35%',
+    minWidth: 0,
+  },
+  mobileHeaderLogo: {
+    width: spacingVars['--spacing-10'],
+    height: spacingVars['--spacing-10'],
+    flexShrink: 0,
   },
 });
 
@@ -77,6 +104,29 @@ const INITIAL_VALUES: PassRequestFormValues = {
   website: '',
 };
 
+const HOW_IT_WORKS_ITEMS = [
+  {
+    key: 'number',
+    icon: QrCodeIcon,
+    text: 'Номер формата 2026-00001 присваивается мгновенно',
+  },
+  {
+    key: 'registry',
+    icon: ShieldCheckIcon,
+    text: 'Данные сверяются по закрытому реестру студентов',
+  },
+  {
+    key: 'forgot',
+    icon: ClockIcon,
+    text: `«Забыл(а) пропуск» одобряется сразу до ${UNIVERSITY_INFO.expiryHourLabel}`,
+  },
+  {
+    key: 'offline',
+    icon: ClipboardListIcon,
+    text: 'Талон с QR работает офлайн на экране смартфона',
+  },
+] as const;
+
 interface PassRequestFormProps {
   existingPass: IssuedPass | null;
   onOpenExistingPass: () => void;
@@ -89,6 +139,7 @@ export function PassRequestForm({
   onPassIssued,
 }: PassRequestFormProps) {
   const showToast = useToast();
+  const isMobile = useMaxWidth(899);
   const [values, setValues] = useState<PassRequestFormValues>(INITIAL_VALUES);
   const [errors, setErrors] = useState<FormFieldErrors>({});
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -217,34 +268,138 @@ export function PassRequestForm({
     }
   };
 
-  return (
-    <VStack gap={4} width="100%" xstyle={styles.fullWidth}>
-      {existingPass ? (
-        <Banner
-          status="info"
-          title={`У вас уже оформлена заявка № ${existingPass.id}`}
-          description={`Код для вахты: ${existingPass.verifyCode}. Вы можете сразу открыть экран подтверждения.`}
-          endContent={
-            <Button
-              label="Открыть талон"
-              variant="secondary"
-              size="sm"
-              onClick={onOpenExistingPass}
-            />
-          }
+  const existingPassBanner = existingPass ? (
+    <Banner
+      status="info"
+      title={`У вас уже оформлена заявка № ${existingPass.id}`}
+      description={`Код для вахты: ${existingPass.verifyCode}. Вы можете сразу открыть экран подтверждения.`}
+      endContent={
+        <Button
+          label="Открыть талон"
+          variant="secondary"
+          size="sm"
+          onClick={onOpenExistingPass}
         />
-      ) : null}
+      }
+    />
+  ) : null;
 
-      <Banner
-        status="info"
-        title={UNIVERSITY_INFO.noticeTitle}
-        description="Нажмите, чтобы прочитать правила оформления и сроки выдачи"
-        collapsible={{defaultIsOpen: false}}>
+  const rulesBanner = (
+    <Banner
+      status="info"
+      title={UNIVERSITY_INFO.noticeTitle}
+      description="Правила оформления и сроки выдачи"
+      collapsible={{defaultIsOpen: !isMobile}}>
+      <Text type="supporting" color="secondary">
+        {UNIVERSITY_INFO.noticeText}
+      </Text>
+    </Banner>
+  );
+
+  const formHeader = isMobile ? (
+    <HStack gap={3} hAlign="between" vAlign="center" width="100%">
+      <VStack gap={0.5} xstyle={styles.mainColumn}>
         <Text type="supporting" color="secondary">
-          {UNIVERSITY_INFO.noticeText}
+          {UNIVERSITY_INFO.shortName}
         </Text>
-      </Banner>
+        <Heading level={1}>{UNIVERSITY_INFO.formTitle}</Heading>
+      </VStack>
+      <Link
+        href="/"
+        label="На главную"
+        onClick={e => {
+          e.preventDefault();
+          navigateTo('/');
+        }}>
+        <Icon
+          icon={BrandLogoMark}
+          color="primary"
+          xstyle={styles.mobileHeaderLogo}
+        />
+      </Link>
+    </HStack>
+  ) : (
+    <VStack gap={1} width="100%">
+      <Heading level={2}>{UNIVERSITY_INFO.formTitle}</Heading>
+      <Text type="supporting" color="secondary">
+        {UNIVERSITY_INFO.formSubtitle}
+      </Text>
+    </VStack>
+  );
 
+  const programField = (
+    <RadioList
+      label="Направление подготовки"
+      value={values.program}
+      onChange={v => setField('program', v)}
+      width="100%"
+      status={
+        errors.program ? {type: 'error', message: errors.program} : undefined
+      }>
+      {PROGRAMS.map(program => (
+        <RadioListItem key={program} value={program} label={program} />
+      ))}
+    </RadioList>
+  );
+
+  const studyFormField = (
+    <VStack gap={1.5} width="100%">
+      <Text type="body" weight="semibold">
+        Форма обучения
+      </Text>
+      <HStack gap={2} wrap="wrap" width="100%">
+        {STUDY_FORMS.map(form => {
+          const selected = values.studyForm === form;
+          return (
+            <Button
+              key={form}
+              type="button"
+              label={form}
+              size="sm"
+              variant={selected ? 'primary' : 'secondary'}
+              onClick={() => setField('studyForm', form)}
+            />
+          );
+        })}
+      </HStack>
+      {errors.studyForm ? (
+        <Banner status="error" title={errors.studyForm} />
+      ) : null}
+    </VStack>
+  );
+
+  const phoneField = (
+    <TextInput
+      label="Номер телефона для обратной связи"
+      type="tel"
+      inputMode="tel"
+      autoComplete="tel"
+      placeholder="+375 (29) 123-45-67"
+      description="Например: +375(XX)XXX-XX-XX"
+      value={values.phone}
+      onChange={v => setField('phone', v)}
+      width="100%"
+      status={errors.phone ? {type: 'error', message: errors.phone} : undefined}
+    />
+  );
+
+  const emailField = (
+    <TextInput
+      label="Адрес электронной почты для обратной связи"
+      type="email"
+      inputMode="email"
+      autoComplete="email"
+      placeholder="student@example.com"
+      description="Укажите рабочий адрес для связи"
+      value={values.email}
+      onChange={v => setField('email', v)}
+      width="100%"
+      status={errors.email ? {type: 'error', message: errors.email} : undefined}
+    />
+  );
+
+  const formBody = (
+    <VStack gap={4} width="100%" xstyle={styles.fullWidth}>
       {submitError ? (
         <Banner status="error" title="Ошибка отправки" description={submitError} />
       ) : null}
@@ -256,11 +411,7 @@ export function PassRequestForm({
           </Text>
 
           {/* Honeypot field hidden from human users and assistive tech */}
-          <Section
-            padding={0}
-            variant="transparent"
-            xstyle={styles.honeypot}
-            aria-hidden="true">
+          <VStack xstyle={styles.honeypot} aria-hidden="true">
             <TextInput
               label="Website"
               htmlName="website"
@@ -268,7 +419,7 @@ export function PassRequestForm({
               onChange={v => setField('website', v)}
               autoComplete="off"
             />
-          </Section>
+          </VStack>
 
           <FormLayout
             direction="vertical"
@@ -311,68 +462,34 @@ export function PassRequestForm({
               ) : null}
             </VStack>
 
-            <RadioList
-              label="Направление подготовки"
-              value={values.program}
-              onChange={v => setField('program', v)}
-              width="100%"
-              status={
-                errors.program
-                  ? {type: 'error', message: errors.program}
-                  : undefined
-              }>
-              {PROGRAMS.map(program => (
-                <RadioListItem key={program} value={program} label={program} />
-              ))}
-            </RadioList>
+            {isMobile ? (
+              <>
+                {programField}
+                {studyFormField}
+                {phoneField}
+                {emailField}
+              </>
+            ) : (
+              <>
+                <Grid
+                  columns={{minWidth: 220, max: 2}}
+                  gap={3}
+                  width="100%"
+                  align="start">
+                  {programField}
+                  {studyFormField}
+                </Grid>
 
-            <RadioList
-              label="Форма обучения"
-              value={values.studyForm}
-              onChange={v => setField('studyForm', v)}
-              width="100%"
-              status={
-                errors.studyForm
-                  ? {type: 'error', message: errors.studyForm}
-                  : undefined
-              }>
-              {STUDY_FORMS.map(form => (
-                <RadioListItem key={form} value={form} label={form} />
-              ))}
-            </RadioList>
-
-            <TextInput
-              label="Номер телефона для обратной связи"
-              type="tel"
-              inputMode="tel"
-              autoComplete="tel"
-              placeholder="+375 (29) 123-45-67"
-              description="Например: +375(XX)XXX-XX-XX"
-              value={values.phone}
-              onChange={v => setField('phone', v)}
-              width="100%"
-              status={
-                errors.phone
-                  ? {type: 'error', message: errors.phone}
-                  : undefined
-              }
-            />
-
-            <TextInput
-              label="Адрес электронной почты для обратной связи"
-              type="email"
-              inputMode="email"
-              autoComplete="email"
-              placeholder="student@example.com"
-              value={values.email}
-              onChange={v => setField('email', v)}
-              width="100%"
-              status={
-                errors.email
-                  ? {type: 'error', message: errors.email}
-                  : undefined
-              }
-            />
+                <Grid
+                  columns={{minWidth: 220, max: 2}}
+                  gap={3}
+                  width="100%"
+                  align="start">
+                  {phoneField}
+                  {emailField}
+                </Grid>
+              </>
+            )}
 
             <VStack gap={2} width="100%">
               <Text type="body" weight="semibold">
@@ -453,7 +570,7 @@ export function PassRequestForm({
 
           <Button
             type="submit"
-            label={isSubmitting ? 'Отправка заявки...' : 'Отправить заявку'}
+            label={isSubmitting ? 'Отправка заявки...' : 'Оформить пропуск'}
             variant="primary"
             size="lg"
             width="100%"
@@ -461,6 +578,56 @@ export function PassRequestForm({
           />
         </VStack>
       </form>
+    </VStack>
+  );
+
+  return (
+    <VStack gap={4} width="100%" xstyle={styles.fullWidth}>
+      {isMobile ? (
+        <VStack gap={4} width="100%" xstyle={styles.fullWidth}>
+          {formHeader}
+          {existingPassBanner}
+          {rulesBanner}
+          {formBody}
+        </VStack>
+      ) : (
+        <HStack gap={5} vAlign="start" width="100%" xstyle={styles.fullWidth}>
+          <VStack gap={4} xstyle={styles.mainColumn}>
+            <Card elevation="low" padding={5} width="100%">
+              <VStack gap={4} width="100%">
+                {formHeader}
+                {existingPassBanner}
+                {formBody}
+              </VStack>
+            </Card>
+          </VStack>
+
+          <VStack gap={3} xstyle={styles.railColumn}>
+            {rulesBanner}
+            <Card elevation="low" padding={4} width="100%">
+              <VStack gap={3} width="100%">
+                <Heading level={3}>Как работает пропуск</Heading>
+                <List density="compact" edge="flush">
+                  {HOW_IT_WORKS_ITEMS.map(item => (
+                    <ListItem
+                      key={item.key}
+                      align="first-line"
+                      startContent={
+                        <Icon icon={item.icon} size="sm" color="secondary" />
+                      }
+                      label={
+                        <Text type="supporting" color="primary">
+                          {item.text}
+                        </Text>
+                      }
+                    />
+                  ))}
+                </List>
+              </VStack>
+            </Card>
+          </VStack>
+        </HStack>
+      )}
 
       <PrivacyConsentDialog
         isOpen={isPrivacyOpen}

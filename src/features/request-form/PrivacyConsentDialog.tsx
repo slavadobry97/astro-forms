@@ -1,4 +1,7 @@
+import {Button} from '@astryxdesign/core/Button';
 import {Dialog, DialogHeader} from '@astryxdesign/core/Dialog';
+import {Divider} from '@astryxdesign/core/Divider';
+import {Icon} from '@astryxdesign/core/Icon';
 import {
   HStack,
   Layout,
@@ -6,10 +9,11 @@ import {
   LayoutFooter,
   VStack,
 } from '@astryxdesign/core/Layout';
-import {Button} from '@astryxdesign/core/Button';
-import {Text} from '@astryxdesign/core/Text';
 import {Link} from '@astryxdesign/core/Link';
+import {Text} from '@astryxdesign/core/Text';
 import {UNIVERSITY_INFO} from '../../config/university';
+import {useMaxWidth} from '../../shared/hooks/useViewport';
+import {ShieldCheckIcon} from '../../shared/ui/AppIcons';
 
 interface PrivacyConsentDialogProps {
   isOpen: boolean;
@@ -20,16 +24,20 @@ export function PrivacyConsentDialog({
   isOpen,
   onOpenChange,
 }: PrivacyConsentDialogProps) {
+  const isCompact = useMaxWidth(639);
+
   return (
     <Dialog
       isOpen={isOpen}
       onOpenChange={onOpenChange}
-      width={460}
+      width={480}
       purpose="info">
       <Layout
         header={
           <DialogHeader
             title="Обработка персональных данных"
+            subtitle="Закон Республики Беларусь от 07.05.2021 № 99-З"
+            startContent={<Icon icon={ShieldCheckIcon} color="info" size="md" />}
             onOpenChange={() => onOpenChange(false)}
           />
         }
@@ -49,6 +57,7 @@ export function PrivacyConsentDialog({
                 электронного подтверждения на вахте и обратная связь со
                 студентом.
               </Text>
+              <Divider />
               <Text type="supporting" color="secondary">
                 Срок хранения записей в системе ограничен регламентом и не
                 превышает 90 дней. Подробная информация размещена в{' '}
@@ -65,10 +74,11 @@ export function PrivacyConsentDialog({
         }
         footer={
           <LayoutFooter>
-            <HStack hAlign="end">
+            <HStack hAlign="end" width="100%">
               <Button
                 label="Понятно"
                 variant="primary"
+                width={isCompact ? '100%' : undefined}
                 onClick={() => onOpenChange(false)}
               />
             </HStack>

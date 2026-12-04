@@ -1,5 +1,7 @@
 export type AppRoute =
-  | {name: 'home'}
+  | {name: 'welcome'}
+  | {name: 'request'}
+  | {name: 'ticket'}
   | {name: 'verify'; id: string; sig: string; code: string}
   | {name: 'guard'}
   | {name: 'admin'};
@@ -32,7 +34,13 @@ export function parseRoute(locationLike: Location = window.location): AppRoute {
   if (path === '/admin') {
     return {name: 'admin'};
   }
-  return {name: 'home'};
+  if (path === '/request') {
+    return {name: 'request'};
+  }
+  if (path === '/ticket') {
+    return {name: 'ticket'};
+  }
+  return {name: 'welcome'};
 }
 
 export function buildAppUrl(subpath: string): string {

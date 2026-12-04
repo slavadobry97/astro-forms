@@ -1,12 +1,16 @@
 import {useCallback, useEffect, useState, type FormEvent} from 'react';
+import * as stylex from '@stylexjs/stylex';
+import {Avatar} from '@astryxdesign/core/Avatar';
 import {Badge} from '@astryxdesign/core/Badge';
 import {Banner} from '@astryxdesign/core/Banner';
 import {Button} from '@astryxdesign/core/Button';
 import {Card} from '@astryxdesign/core/Card';
 import {Code} from '@astryxdesign/core/Code';
 import {Divider} from '@astryxdesign/core/Divider';
+import {Grid} from '@astryxdesign/core/Grid';
 import {Heading} from '@astryxdesign/core/Heading';
 import {HStack} from '@astryxdesign/core/HStack';
+import {Icon} from '@astryxdesign/core/Icon';
 import {
   MetadataList,
   MetadataListItem,
@@ -18,17 +22,39 @@ import {Timestamp} from '@astryxdesign/core/Timestamp';
 import {useToast} from '@astryxdesign/core/Toast';
 import {VStack} from '@astryxdesign/core/VStack';
 import {navigateTo} from '../../app/routes';
+import {UNIVERSITY_INFO} from '../../config/university';
 import {
   ApiError,
   updatePassStatus,
   verifyPass,
 } from '../../shared/api/passApi';
 import type {VerifyResponse} from '../../shared/types/pass';
+import {
+  ArrowLeftIcon,
+  SearchIcon,
+  ShieldCheckIcon,
+} from '../../shared/ui/AppIcons';
+
+const styles = stylex.create({
+  searchField: {
+    flex: 1,
+    minWidth: 0,
+  },
+  studentIdentity: {
+    minWidth: 0,
+    flex: 1,
+  },
+});
 
 interface VerifyPassPageProps {
   id: string;
   sig: string;
   initialCode: string;
+}
+
+function getTwoWordInitialsName(fullName: string): string {
+  const parts = fullName.trim().split(/\s+/).filter(Boolean);
+  return parts.slice(0, 2).join(' ') || fullName;
 }
 
 export default function VerifyPassPage({
@@ -131,30 +157,42 @@ export default function VerifyPassPage({
   };
 
   return (
-    <VStack gap={4}>
-      <Card padding={4}>
+    <VStack gap={4} width="100%">
+      <HStack gap={3} hAlign="between" vAlign="center">
+        <VStack gap={0.5}>
+          <Text type="supporting" color="secondary">
+            Пост охраны · РГСУ
+          </Text>
+          <Heading level={2}>Проверка пропуска</Heading>
+        </VStack>
+        <Icon icon={ShieldCheckIcon} size="lg" color="primary" />
+      </HStack>
+
+      <Card elevation="low" padding={4}>
         <form onSubmit={handleManualCodeSubmit}>
-          <VStack gap={3}>
+          <HStack gap={2} vAlign="center">
             <TextInput
-              label="Проверка по коду вахты"
-              placeholder="Например: 7F3A-9C"
+              label="Номер талона или код для вахты"
+              isLabelHidden
+              placeholder="№ 2026-00001 или код 7F3A-9C"
+              startIcon={<Icon icon={SearchIcon} />}
               value={codeInput}
               onChange={setCodeInput}
               width="100%"
+              containerXstyle={styles.searchField}
             />
             <Button
               type="submit"
-              label="Проверить код"
-              variant="secondary"
-              width="100%"
+              label="Проверить"
+              variant="primary"
               isLoading={loading}
             />
-          </VStack>
+          </HStack>
         </form>
       </Card>
 
       {loading ? (
-        <Card padding={5}>
+        <Card elevation="low" padding={5}>
           <HStack gap={3} hAlign="center" vAlign="center">
             <Spinner size="md" />
             <Text type="body">Проверка подлинности заявки...</Text>
@@ -163,7 +201,11 @@ export default function VerifyPassPage({
       ) : null}
 
       {errorMsg ? (
-        <Banner status="error" title="Проверка не пройдена" description={errorMsg} />
+        <Banner
+          status="error"
+          title="Проверка не пройдена"
+          description={errorMsg}
+        />
       ) : null}
 
       {result?.pass ? (
@@ -172,7 +214,7 @@ export default function VerifyPassPage({
             status={result.valid ? 'success' : 'error'}
             title={
               result.valid
-                ? 'ПОДТВЕРЖДЕНО · ЗАЯВКА ДЕЙСТВИТЕЛЬНА'
+                ? 'ПРОПУСК ДЕЙСТВИТЕЛЕН · ЗАЯВКА ПОДТВЕРЖДЕНА'
                 : result.effectiveStatus === 'revoked'
                   ? 'АННУЛИРОВАНА · ВХОД ЗАПРЕЩЁН'
                   : 'СРОК ДЕЙСТВИЯ ИСТЁК'
@@ -180,7 +222,7 @@ export default function VerifyPassPage({
             description={
               result.pass.enteredAt
                 ? 'По этой заявке уже зафиксирован проход через вахту.'
-                : 'Сверьте ФИО на экране со студенческим билетом или паспортом.'
+                : `Сверьте ФИО на экране со студенческим билетом или паспортом. Действует до ${UNIVERSITY_INFO.expiryHourLabel}.`
             }
             endContent={
               <Badge
@@ -198,28 +240,48 @@ export default function VerifyPassPage({
             />
           ) : null}
 
-          <Card padding={4}>
+          <Card elevation="low" padding={4}>
             <VStack gap={3}>
-              <HStack gap={2} hAlign="between" vAlign="center" wrap="wrap">
-                <Heading level={2}>№ {result.pass.id}</Heading>
-                <Code>{result.pass.verifyCode}</Code>
+              <HStack gap={3} vAlign="center">
+                <Avatar
+                  name={getTwoWordInitialsName(result.pass.fullName)}
+                  alt={result.pass.fullName}
+                  tooltip={result.pass.fullName}
+                  size="lg"
+                />
+                <VStack gap={0.5} xstyle={styles.studentIdentity}>
+                  <Heading level={3}>{result.pass.fullName}</Heading>
+                  <Text type="supporting" color="secondary">
+                    {result.pass.groupName ? `${result.pass.groupName} · ` : ''}
+                    {result.pass.program} · {result.pass.course} курс ·{' '}
+                    {result.pass.studyForm}
+                  </Text>
+                </VStack>
               </HStack>
+
               <Divider />
-              <Heading level={3}>{result.pass.fullName}</Heading>
-              <Text type="body" color="secondary">
-                {result.pass.groupName ? `Группа ${result.pass.groupName} · ` : ''}
-                {result.pass.course} курс · {result.pass.program} ·{' '}
-                {result.pass.studyForm}
-              </Text>
+
               <MetadataList columns="single">
+                <MetadataListItem label="Номер / Код">
+                  <Code>
+                    № {result.pass.id} · {result.pass.verifyCode}
+                  </Code>
+                </MetadataListItem>
                 <MetadataListItem label="Причина">
                   {result.pass.reasonLabel}
-                  {result.pass.reasonOther ? ` (${result.pass.reasonOther})` : ''}
+                  {result.pass.reasonOther
+                    ? ` (${result.pass.reasonOther})`
+                    : ''}
                 </MetadataListItem>
                 <MetadataListItem label="Сверка по базе">
                   {result.pass.registryVerified
                     ? 'Подтверждён в реестре студентов'
                     : 'Не найден в реестре (проверить документ)'}
+                </MetadataListItem>
+                <MetadataListItem label="Сканирований">
+                  {result.pass.scanCount <= 1
+                    ? `${result.pass.scanCount} (первый проход)`
+                    : String(result.pass.scanCount)}
                 </MetadataListItem>
                 <MetadataListItem label="Подана">
                   <Timestamp
@@ -234,22 +296,29 @@ export default function VerifyPassPage({
               </MetadataList>
 
               {result.canManage ? (
-                <HStack gap={2} wrap="wrap">
-                  <Button
-                    label="Отметить вход"
-                    variant="primary"
-                    isLoading={busyAction}
-                    isDisabled={!result.valid}
-                    onClick={handleMarkEntered}
-                  />
-                  <Button
-                    label="Аннулировать"
-                    variant="destructive"
-                    isLoading={busyAction}
-                    isDisabled={result.effectiveStatus === 'revoked'}
-                    onClick={handleRevoke}
-                  />
-                </HStack>
+                <>
+                  <Divider />
+                  <Grid columns={{minWidth: 240, max: 2}} gap={2}>
+                    <Button
+                      label="Отметить вход в корпус"
+                      variant="primary"
+                      size="lg"
+                      width="100%"
+                      isLoading={busyAction}
+                      isDisabled={!result.valid}
+                      onClick={handleMarkEntered}
+                    />
+                    <Button
+                      label="Отозвать пропуск"
+                      variant="destructive"
+                      size="lg"
+                      width="100%"
+                      isLoading={busyAction}
+                      isDisabled={result.effectiveStatus === 'revoked'}
+                      onClick={handleRevoke}
+                    />
+                  </Grid>
+                </>
               ) : null}
             </VStack>
           </Card>
@@ -257,9 +326,10 @@ export default function VerifyPassPage({
       ) : null}
 
       <Button
-        label="На главную форму"
+        label="На главную"
         variant="ghost"
         width="100%"
+        icon={<Icon icon={ArrowLeftIcon} />}
         onClick={() => navigateTo('/')}
       />
     </VStack>

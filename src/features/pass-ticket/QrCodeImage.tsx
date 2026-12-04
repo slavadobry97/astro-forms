@@ -3,8 +3,8 @@ import * as stylex from '@stylexjs/stylex';
 import {renderSVG} from 'uqr';
 import {Card} from '@astryxdesign/core/Card';
 import {Center} from '@astryxdesign/core/Center';
-import {VStack} from '@astryxdesign/core/VStack';
 import {Text} from '@astryxdesign/core/Text';
+import {VStack} from '@astryxdesign/core/VStack';
 import {
   radiusVars,
   spacingVars,
@@ -20,17 +20,24 @@ const styles = stylex.create({
   },
   qrImg: {
     display: 'block',
-    width: '176px',
-    height: '176px',
+    maxWidth: '100%',
+    height: 'auto',
   },
 });
 
 interface QrCodeImageProps {
   value: string;
   caption?: string;
+  size?: number;
+  framed?: boolean;
 }
 
-export function QrCodeImage({value, caption}: QrCodeImageProps) {
+export function QrCodeImage({
+  value,
+  caption,
+  size = 168,
+  framed = true,
+}: QrCodeImageProps) {
   const dataUri = useMemo(() => {
     const svg = renderSVG(value, {
       ecc: 'M',
@@ -42,26 +49,32 @@ export function QrCodeImage({value, caption}: QrCodeImageProps) {
     return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
   }, [value]);
 
+  const content = (
+    <VStack gap={2} hAlign="center">
+      <Center xstyle={styles.qrBox}>
+        <img
+          src={dataUri}
+          alt="QR-код подтверждения заявки на пропуск"
+          width={size}
+          height={size}
+          {...stylex.props(styles.qrImg)}
+        />
+      </Center>
+      {caption ? (
+        <Text type="supporting" color="secondary" justify="center">
+          {caption}
+        </Text>
+      ) : null}
+    </VStack>
+  );
+
+  if (!framed) {
+    return content;
+  }
+
   return (
     <Card padding={4} variant="muted">
-      <Center axis="horizontal">
-        <VStack gap={2} hAlign="center">
-          <Center xstyle={styles.qrBox}>
-            <img
-              src={dataUri}
-              alt="QR-код подтверждения заявки на пропуск"
-              width={176}
-              height={176}
-              {...stylex.props(styles.qrImg)}
-            />
-          </Center>
-          {caption ? (
-            <Text type="supporting" color="secondary" justify="center">
-              {caption}
-            </Text>
-          ) : null}
-        </VStack>
-      </Center>
+      <Center axis="horizontal">{content}</Center>
     </Card>
   );
 }

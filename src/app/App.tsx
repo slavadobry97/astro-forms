@@ -1,18 +1,23 @@
 import {lazy, Suspense, useEffect, useState} from 'react';
+import {Button} from '@astryxdesign/core/Button';
 import {Center} from '@astryxdesign/core/Center';
+import {Icon} from '@astryxdesign/core/Icon';
 import {Spinner} from '@astryxdesign/core/Spinner';
-import {UNIVERSITY_INFO} from '../config/university';
+import {Theme} from '@astryxdesign/core/theme';
+import {themes} from '../../astryx-themes';
 import {ConfirmationPassView} from '../features/pass-ticket/ConfirmationPassView';
 import {PassRequestForm} from '../features/request-form/PassRequestForm';
+import {WelcomePage} from '../features/welcome/WelcomePage';
 import {
   clearActivePass,
   loadActivePass,
   subscribePassStorageChange,
 } from '../shared/storage/passStorage';
 import type {IssuedPass} from '../shared/types/pass';
+import {ArrowLeftIcon, ArrowRightIcon} from '../shared/ui/AppIcons';
 import {AppShell} from '../shared/ui/AppShell';
 import {OfflineBanner} from '../shared/ui/OfflineBanner';
-import {parseRoute, type AppRoute} from './routes';
+import {navigateTo, parseRoute, type AppRoute} from './routes';
 
 const VerifyPassPage = lazy(() => import('../features/verify/VerifyPassPage'));
 const AdminPage = lazy(() => import('../features/admin/AdminPage'));
@@ -22,19 +27,12 @@ export function App() {
   const [activePass, setActivePass] = useState<IssuedPass | null>(() =>
     loadActivePass(),
   );
-  const [viewMode, setViewMode] = useState<'form' | 'ticket'>(() =>
-    loadActivePass() ? 'ticket' : 'form',
-  );
 
   useEffect(() => {
     const onPopState = () => setRoute(parseRoute());
     window.addEventListener('popstate', onPopState);
     const unsubStorage = subscribePassStorageChange(() => {
-      const updated = loadActivePass();
-      setActivePass(updated);
-      if (!updated) {
-        setViewMode('form');
-      }
+      setActivePass(loadActivePass());
     });
     return () => {
       window.removeEventListener('popstate', onPopState);
@@ -42,12 +40,33 @@ export function App() {
     };
   }, []);
 
+  if (route.name === 'admin' || route.name === 'guard') {
+    return (
+      <Suspense
+        fallback={
+          <Center padding={6}>
+            <Spinner size="lg" />
+          </Center>
+        }>
+        <AdminPage mode={route.name} />
+      </Suspense>
+    );
+  }
+
   if (route.name === 'verify') {
     return (
       <AppShell
-        title="Проверка заявки (Вахта)"
-        subtitle="Сверка электронного подтверждения и QR-кода"
-        contentWidth={600}>
+        contentWidth={880}
+        hideChromeOnMobile
+        headerEnd={
+          <Button
+            label="На главную"
+            variant="ghost"
+            size="sm"
+            icon={<Icon icon={ArrowLeftIcon} />}
+            onClick={() => navigateTo('/')}
+          />
+        }>
         <OfflineBanner />
         <Suspense
           fallback={
@@ -65,67 +84,70 @@ export function App() {
     );
   }
 
-  if (route.name === 'admin' || route.name === 'guard') {
+  if (route.name === 'ticket' && activePass) {
     return (
       <AppShell
-        title={
-          route.name === 'guard'
-            ? 'Журнал вахты (Сегодня)'
-            : 'Панель администратора'
-        }
-        subtitle={
-          route.name === 'guard'
-            ? 'Оперативный контроль заявок на вход'
-            : 'Статистика, управление статусами, экспорт и реестр студентов'
-        }
         contentWidth={960}
-        showAdminNav={false}>
+        hideChromeOnMobile
+        headerEnd={
+          <Button
+            label="Оформить новую заявку"
+            variant="ghost"
+            size="sm"
+            icon={<Icon icon={ArrowLeftIcon} />}
+            onClick={() => navigateTo('/request')}
+          />
+        }>
         <OfflineBanner />
-        <Suspense
-          fallback={
-            <Center padding={6}>
-              <Spinner size="lg" />
-            </Center>
-          }>
-          <AdminPage mode={route.name} />
-        </Suspense>
+        <ConfirmationPassView
+          pass={activePass}
+          onBack={() => navigateTo('/')}
+          onResetPass={() => {
+            clearActivePass();
+            setActivePass(null);
+            navigateTo('/request');
+          }}
+        />
       </AppShell>
     );
   }
 
-  const showingTicket = viewMode === 'ticket' && activePass !== null;
-
-  return (
-    <AppShell
-      title={
-        showingTicket ? 'Электронное подтверждение' : UNIVERSITY_INFO.formTitle
-      }
-      subtitle={
-        showingTicket
-          ? 'Предъявите экран дежурному на вахте'
-          : UNIVERSITY_INFO.formSubtitle
-      }
-      contentWidth={560}>
-      <OfflineBanner />
-      {showingTicket && activePass ? (
-        <ConfirmationPassView
-          pass={activePass}
-          onResetPass={() => {
-            clearActivePass();
-            setActivePass(null);
-            setViewMode('form');
-          }}
-        />
-      ) : (
+  if (route.name === 'request' || (route.name === 'ticket' && !activePass)) {
+    return (
+      <AppShell
+        contentWidth={1020}
+        hideChromeOnMobile
+        headerEnd={
+          <Button
+            label="Вход для сотрудников"
+            variant="ghost"
+            size="sm"
+            endContent={<Icon icon={ArrowRightIcon} />}
+            onClick={() => navigateTo('/admin')}
+          />
+        }>
+        <OfflineBanner />
         <PassRequestForm
           existingPass={activePass}
-          onOpenExistingPass={() => setViewMode('ticket')}
+          onOpenExistingPass={() => navigateTo('/ticket')}
           onPassIssued={pass => {
             setActivePass(pass);
-            setViewMode('ticket');
+            navigateTo('/ticket');
           }}
         />
-      )}
-    </AppShell>
+      </AppShell>
+    );
+  }
+
+  return (
+    <Theme theme={themes['rgsu-welcome']} mode="dark">
+      <WelcomePage
+        activePass={activePass}
+        onStartRequest={() => navigateTo('/request')}
+        onOpenTicket={() =>
+          navigateTo(activePass ? '/ticket' : '/verify')
+        }
+      />
+    </Theme>
   );
 }

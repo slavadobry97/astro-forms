@@ -6,6 +6,7 @@ import {Text} from '@astryxdesign/core/Text';
 
 interface LiveAntiScreenshotClockProps {
   isExpired: boolean;
+  compact?: boolean;
 }
 
 function formatMinskNow(now: Date): string {
@@ -24,8 +25,22 @@ function formatMinskNow(now: Date): string {
   }
 }
 
+export function formatMinskTime(now: Date): string {
+  try {
+    return new Intl.DateTimeFormat('ru-BY', {
+      timeZone: 'Europe/Minsk',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+    }).format(now);
+  } catch {
+    return now.toLocaleTimeString('ru-RU');
+  }
+}
+
 export function LiveAntiScreenshotClock({
   isExpired,
+  compact = false,
 }: LiveAntiScreenshotClockProps) {
   const [now, setNow] = useState<Date>(() => new Date());
 
@@ -35,6 +50,23 @@ export function LiveAntiScreenshotClock({
     }, 1000);
     return () => window.clearInterval(timer);
   }, []);
+
+  if (compact) {
+    return (
+      <Card padding={1.5} variant="muted">
+        <HStack gap={1.5} vAlign="center">
+          <StatusDot
+            variant={isExpired ? 'error' : 'success'}
+            isPulsing={!isExpired}
+            label={isExpired ? 'Срок истёк' : 'Живой экран'}
+          />
+          <Text type="supporting" weight="semibold" hasTabularNumbers>
+            {formatMinskTime(now)} · Минск
+          </Text>
+        </HStack>
+      </Card>
+    );
+  }
 
   return (
     <Card padding={3} variant="muted">
